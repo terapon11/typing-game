@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>たのしい！タイピングれんしゅう</title>
+<style>
+  /* ===== 全体のきほんスタイル ===== */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "Comic Sans MS", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+    /* カラフルな背景（そらと虹のイメージ） */
+    background: linear-gradient(135deg, #ffe680 0%, #ffb3d9 50%, #b3e0ff 100%);
+    min-height: 100vh;
+    color: #333;
+    overflow-x: hidden;
+  }
+
+  /* ゲーム全体のいれもの */
+  #game {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px;
+    text-align: center;
+  }
+
+  /* タイトル */
+  h1 {
+    font-size: 48px;
+    color: #ff5599;
+    text-shadow: 3px 3px 0 #fff, 6px 6px 0 #ffcc00;
+    margin: 20px 0;
+    animation: bounce 2s infinite;
+  }
+
+  /* タイトルがぴょこぴょこするアニメ */
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  /* おおきなボタン（スタート画面用） */
+  .big-button {
+    display: inline-block;
+    margin: 15px;
+    padding: 25px 40px;
+    font-size: 28px;
+    font-family: inherit;
+    font-weight: bold;
+    color: #fff;
+    background: linear-gradient(180deg, #ff8c42 0%, #ff5e62 100%);
+    border: 5px solid #fff;
+    border-radius: 30px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #c44, 0 10px 20px rgba(0,0,0,0.2);
+    transition: all 0.1s;
+    min-width: 280px;
+  }
+
+  .big-button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 9px 0 #c44, 0 14px 24px rgba(0,0,0,0.25);
+  }
+
+  .big-button:active {
+    transform: translateY(3px);
+    box-shadow: 0 3px 0 #c44, 0 5px 10px rgba(0,0,0,0.2);
+  }
+
+  /* モードごとに色をかえる */
+  .btn-mode1 { background: linear-gradient(180deg, #ffd54f 0%, #ff9800 100%); box-shadow: 0 6px 0 #c47700, 0 10px 20px rgba(0,0,0,0.2); }
+  .btn-mode2 { background: linear-gradient(180deg, #81d4fa 0%, #29b6f6 100%); box-shadow: 0 6px 0 #0277bd, 0 10px 20px rgba(0,0,0,0.2); }
+  .btn-mode3 { background: linear-gradient(180deg, #a5d6a7 0%, #66bb6a 100%); box-shadow: 0 6px 0 #2e7d32, 0 10px 20px rgba(0,0,0,0.2); }
+
+  /* 小さめのボタン（リトライ・もどる用） */
+  .small-button {
+    margin: 10px;
+    padding: 12px 24px;
+    font-size: 18px;
+    font-family: inherit;
+    font-weight: bold;
+    color: #fff;
+    background: #888;
+    border: 3px solid #fff;
+    border-radius: 20px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #555;
+  }
+  .small-button:hover { background: #666; }
+  .small-button:active { transform: translateY(2px); box-shadow: 0 2px 0 #555; }
+
+  /* おおきな文字表示エリア（おすキーや単語をみせる） */
+  #display {
+    font-size: 80px;
+    font-weight: bold;
+    margin: 30px auto;
+    min-height: 100px;
+    color: #444;
+    letter-spacing: 8px;
+    max-width: 1000px;
+    word-break: break-all;    /* ながくてもおりかえす */
+    line-height: 1.2;
+    padding: 0 10px;
+  }
+
+  /* モード1はアルファベットが26もじならぶので、ちいさめにする */
+  #display.mode1 {
+    font-size: 40px;
+    letter-spacing: 4px;
+  }
+
+  /* いまおしているじをハイライト */
+  .current-letter {
+    color: #ff5599;
+    background: #ffeb3b;
+    padding: 0 15px;
+    border-radius: 15px;
+    animation: glow 1s infinite;
+  }
+
+  /* モード1のときはハイライトのパディングもちいさく */
+  #display.mode1 .current-letter {
+    padding: 0 8px;
+    border-radius: 8px;
+  }
+
+  @keyframes glow {
+    0%, 100% { box-shadow: 0 0 10px #ffeb3b; }
+    50% { box-shadow: 0 0 25px #ff9800; }
+  }
+
+  /* 入力ずみのじ（みどり） */
+  .typed-letter { color: #4caf50; }
+
+  /* メッセージ表示 */
+  #message {
+    font-size: 28px;
+    font-weight: bold;
+    min-height: 50px;
+    margin: 15px 0;
+  }
+
+  .ok-message { color: #4caf50; }
+  .ng-message { color: #f44336; animation: shake 0.4s; }
+
+  /* まちがえたときのプルプル */
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+  }
+
+  /* スコア・じょうほうエリア */
+  #info {
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+    margin: 20px auto;
+    max-width: 800px;
+    background: rgba(255,255,255,0.7);
+    padding: 15px;
+    border-radius: 20px;
+    border: 3px dashed #ff9800;
+  }
+
+  .info-box {
+    font-size: 22px;
+    font-weight: bold;
+    color: #555;
+    margin: 5px 15px;
+  }
+
+  .info-box span {
+    color: #ff5599;
+    font-size: 28px;
+  }
+
+  /* ===== キーボード表示 ===== */
+  #keyboard {
+    display: inline-block;
+    background: rgba(255,255,255,0.85);
+    padding: 15px;
+    border-radius: 20px;
+    margin: 20px auto;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+  }
+
+  .key-row {
+    display: flex;
+    justify-content: center;
+    margin: 5px 0;
+  }
+
+  /* 1つ1つのキー */
+  .key {
+    width: 55px;
+    height: 55px;
+    margin: 0 4px;
+    background: linear-gradient(180deg, #fff 0%, #e0e0e0 100%);
+    border: 2px solid #999;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: bold;
+    color: #444;
+    box-shadow: 0 3px 0 #999;
+    transition: all 0.1s;
+  }
+
+  /* ハイライト（つぎにおすキー） */
+  .key.highlight {
+    background: linear-gradient(180deg, #ffeb3b 0%, #ff9800 100%);
+    color: #fff;
+    border-color: #ff5722;
+    transform: scale(1.15);
+    box-shadow: 0 3px 0 #d84315, 0 0 20px #ffeb3b;
+    animation: pulse 0.8s infinite;
+  }
+
+  /* ハイライトのドキドキ */
+  @keyframes pulse {
+    0%, 100% { transform: scale(1.15); }
+    50% { transform: scale(1.25); }
+  }
+
+  /* おしたとき */
+  .key.pressed {
+    background: linear-gradient(180deg, #4caf50 0%, #2e7d32 100%);
+    color: #fff;
+    transform: translateY(3px);
+    box-shadow: 0 0 0 #2e7d32;
+  }
+
+  /* まちがえたキー */
+  .key.wrong {
+    background: linear-gradient(180deg, #ef5350 0%, #c62828 100%);
+    color: #fff;
+    animation: shake 0.4s;
+  }
+
+  /* ===== クリア・けっか画面 ===== */
+  #result-screen {
+    background: rgba(255,255,255,0.9);
+    padding: 40px;
+    border-radius: 30px;
+    margin: 20px auto;
+    max-width: 600px;
+    border: 5px solid #ff9800;
+  }
+
+  #result-screen h2 {
+    font-size: 48px;
+    color: #ff5599;
+    margin-bottom: 20px;
+  }
+
+  .star {
+    font-size: 60px;
+    color: #ffd700;
+    margin: 10px;
+    animation: spin 2s infinite;
+    display: inline-block;
+  }
+
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  /* キャラクター表示 */
+  #character {
+    font-size: 80px;
+    margin: 10px;
+    display: inline-block;
+    animation: float 3s infinite ease-in-out;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(-5deg); }
+    50% { transform: translateY(-15px) rotate(5deg); }
+  }
+
+  /* コンボ表示 */
+  #combo {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    font-size: 36px;
+    font-weight: bold;
+    color: #ff5722;
+    text-shadow: 2px 2px 0 #fff;
+    display: none;
+  }
+
+  #combo.show {
+    display: block;
+    animation: comboPop 0.5s;
+  }
+
+  @keyframes comboPop {
+    0% { transform: scale(0.5); opacity: 0; }
+    50% { transform: scale(1.3); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* たんごの え（モード2・モード3） */
+  #word-image {
+    font-size: 120px;
+    line-height: 1;
+    min-height: 130px;
+    margin: 10px auto;
+    animation: float 3s infinite ease-in-out;
+  }
+  #word-image:empty { min-height: 0; margin: 0; }
+  /* ポケモンの がぞう */
+  #word-image img {
+    height: 160px;
+    width: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,0.2));
+  }
+
+  /* かくす */
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="game">
+  <!-- ===== タイトル ===== -->
+  <h1 id="title">🌟 たのしい！タイピングれんしゅう 🌟</h1>
+
+  <!-- キャラクター -->
+  <div id="character">🐱</div>
+
+  <!-- ===== スタート画面 ===== -->
+  <div id="start-screen">
+    <p style="font-size:24px; margin:20px;">どのモードであそぶ？</p>
+    <div>
+      <button class="big-button btn-mode1" onclick="startMode(1)">
+        ① キーのいち<br>おぼえる
+      </button>
+      <button class="big-button btn-mode2" onclick="startMode(2)">
+        ② たんごを<br>うってみよう
+      </button>
+      <button class="big-button btn-mode3" onclick="startMode(3)">
+        ③ タイピング<br>テスト（60びょう）
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== ゲーム画面 ===== -->
+  <div id="game-screen" class="hidden">
+    <div id="info">
+      <div class="info-box">スコア: <span id="score">0</span></div>
+      <div class="info-box" id="progress-box">すすみ: <span id="progress">0/0</span></div>
+      <div class="info-box hidden" id="time-box">のこり: <span id="time">60</span>びょう</div>
+      <div class="info-box hidden" id="miss-box">ミス: <span id="miss">0</span></div>
+    </div>
+
+    <!-- たんごの え（モード2でつかう） -->
+    <div id="word-image"></div>
+
+    <div id="display"></div>
+    <div id="message"></div>
+
+    <!-- キーボード表示エリア -->
+    <div id="keyboard-container"></div>
+
+    <button class="small-button" onclick="goToStart()">← もどる</button>
+  </div>
+
+  <!-- ===== けっか画面 ===== -->
+  <div id="result-screen" class="hidden">
+    <h2 id="result-title">クリア！</h2>
+    <div>
+      <span class="star">⭐</span>
+      <span class="star">⭐</span>
+      <span class="star">⭐</span>
+    </div>
+    <p id="result-detail" style="font-size:24px; margin:20px;"></p>
+    <button class="big-button btn-mode1" onclick="restartGame()">もういちど</button>
+    <button class="small-button" onclick="goToStart()">← トップへ</button>
+  </div>
+
+  <!-- コンボ表示 -->
+  <div id="combo"></div>
+</div>
+
+<script>
+/* ============================================================
+   たのしい！タイピングれんしゅう
+   小学校2年生むけ タイピングゲーム
+   ============================================================
+   このゲームには3つのモードがあります：
+   ① キーボード位置学習モード（A→B→C…）
+   ② ガイド付き単語入力モード（cat, dog…）
+   ③ タイピングテストモード（60秒）
+   ============================================================ */
+
+// ===== 単語リスト（あとから足しやすいよう「たんご + え」で管理） =====
+// え（emoji）をつかうことで、たんごのいみが ぱっと わかります
+// あらたな たんごを ふやしたいときは、ここに { word, emoji } をついかするだけ
+const easyWords = [
+  { word: "cat",  emoji: "🐱" },
+  { word: "dog",  emoji: "🐶" },
+  { word: "sun",  emoji: "☀️" },
+  { word: "pen",  emoji: "🖊️" },
+  { word: "cup",  emoji: "🥤" },
+  { word: "bag",  emoji: "🎒" },
+  { word: "fox",  emoji: "🦊" },
+  { word: "egg",  emoji: "🥚" },
+  { word: "car",  emoji: "🚗" },
+  { word: "bus",  emoji: "🚌" },
+  { word: "hat",  emoji: "🎩" },
+  { word: "map",  emoji: "🗺️" },
+  { word: "pig",  emoji: "🐷" },
+  { word: "owl",  emoji: "🦉" },
+  { word: "ant",  emoji: "🐜" },
+  { word: "cow",  emoji: "🐮" },
+  { word: "bee",  emoji: "🐝" },
+  { word: "fish", emoji: "🐟" },
+  { word: "frog", emoji: "🐸" },
+  { word: "star", emoji: "⭐" }
+];
+
+// テストモード用：しょだいポケモン（あか・みどり）のローマじ
+// pokeId は ぜんこくずかんの ばんごうで、PokeAPI の こうしきアート をひょうじ
+// え（emoji）は がぞう の よみこみに しっぱいしたときの バックアップ です
+// あたらしい ポケモンを ふやしたいときは、ここに { word, emoji, pokeId } をついかするだけ
+const testWords = [
+  { word: "pikachu",     emoji: "⚡",  pokeId: 25  }, // ピカチュウ
+  { word: "fushigidane", emoji: "🌱",  pokeId: 1   }, // フシギダネ
+  { word: "hitokage",    emoji: "🦎",  pokeId: 4   }, // ヒトカゲ
+  { word: "zenigame",    emoji: "🐢",  pokeId: 7   }, // ゼニガメ
+  { word: "koratta",     emoji: "🐀",  pokeId: 19  }, // コラッタ
+  { word: "poppo",       emoji: "🕊️", pokeId: 16  }, // ポッポ
+  { word: "nyarth",      emoji: "🐈",  pokeId: 52  }, // ニャース
+  { word: "koduck",      emoji: "🦆",  pokeId: 54  }, // コダック
+  { word: "gardie",      emoji: "🐕",  pokeId: 58  }, // ガーディ
+  { word: "ponyta",      emoji: "🐎",  pokeId: 77  }, // ポニータ
+  { word: "hitodeman",   emoji: "⭐",  pokeId: 120 }, // ヒトデマン
+  { word: "karakara",    emoji: "🦴",  pokeId: 104 }, // カラカラ
+  { word: "kabigon",     emoji: "😴",  pokeId: 143 }, // カビゴン
+  { word: "raichu",      emoji: "⚡",  pokeId: 26  }, // ライチュウ
+  { word: "nassy",       emoji: "🥥",  pokeId: 103 }, // ナッシー
+  { word: "gyarados",    emoji: "🐲",  pokeId: 130 }, // ギャラドス
+  { word: "lapras",      emoji: "🐋",  pokeId: 131 }, // ラプラス
+  { word: "lucky",       emoji: "🥚",  pokeId: 113 }, // ラッキー
+  { word: "kamex",       emoji: "🐢",  pokeId: 9   }, // カメックス
+  { word: "lizardon",    emoji: "🐉",  pokeId: 6   }, // リザードン
+  { word: "mew",         emoji: "💖",  pokeId: 151 }, // ミュウ
+  { word: "mewtwo",      emoji: "👁️", pokeId: 150 }, // ミュウツー
+  { word: "freezer",     emoji: "❄️", pokeId: 144 }, // フリーザー
+  { word: "thunder",     emoji: "🌩️", pokeId: 145 }, // サンダー
+  { word: "fire",        emoji: "🔥",  pokeId: 146 }, // ファイヤー
+  { word: "kairyu",      emoji: "🐲",  pokeId: 149 }, // カイリュー
+  { word: "iwaku",       emoji: "🪨",  pokeId: 95  }, // イワーク
+  { word: "metamon",     emoji: "🟣",  pokeId: 132 }, // メタモン
+  { word: "purin",       emoji: "🎤",  pokeId: 39  }, // プリン
+  { word: "gangar",      emoji: "👻",  pokeId: 94  }  // ゲンガー
+];
+
+// ===== QWERTYキーボードのれつ =====
+const keyboardLayout = [
+  ["Q","W","E","R","T","Y","U","I","O","P"],
+  ["A","S","D","F","G","H","J","K","L"],
+  ["Z","X","C","V","B","N","M"]
+];
+
+// ===== ゲームの状態をかんりするオブジェクト =====
+let gameState = {
+  mode: 0,          // いまのモード（1, 2, 3）
+  currentTarget: "", // ねらいのもじ列
+  currentIndex: 0,   // いまうつべきもじのいち
+  score: 0,          // スコア
+  combo: 0,          // コンボすう
+  miss: 0,           // ミスすう
+  wordIndex: 0,      // たんごリストのいま
+  totalWords: 0,     // ぜんぶのもじすう（モード1）または たんごすう
+  timeLeft: 60,      // のこり時間
+  timer: null,       // タイマー
+  active: false      // ゲームちゅうかどうか
+};
+
+/* ============================================================
+   おん（サウンド）のしくみ
+   ブラウザの WebAudio で簡単な音をだします
+   ============================================================ */
+let audioCtx = null;
+function playSound(type) {
+  // 音をはじめてつかうとき AudioContext をつくる
+  if (!audioCtx) {
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    } catch(e) { return; }
+  }
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.connect(g);
+  g.connect(audioCtx.destination);
+
+  // 音のしゅるいでひびきをかえる
+  if (type === "ok") {
+    o.frequency.value = 880; // たかいおと
+    g.gain.value = 0.1;
+    o.type = "sine";
+  } else if (type === "ng") {
+    o.frequency.value = 200; // ひくいおと
+    g.gain.value = 0.15;
+    o.type = "sawtooth";
+  } else if (type === "clear") {
+    o.frequency.value = 1200;
+    g.gain.value = 0.15;
+    o.type = "triangle";
+  }
+
+  o.start();
+  // 0.15秒でとめる
+  o.stop(audioCtx.currentTime + 0.15);
+}
+
+/* ============================================================
+   キーボードを画面につくる関数
+   ============================================================ */
+function buildKeyboard() {
+  const container = document.getElementById("keyboard-container");
+  container.innerHTML = ""; // いったんからにする
+
+  // モード3（テスト）はキーボードをみせない
+  if (gameState.mode === 3) return;
+
+  const keyboard = document.createElement("div");
+  keyboard.id = "keyboard";
+
+  // れつごとにつくる
+  keyboardLayout.forEach(row => {
+    const rowDiv = document.createElement("div");
+    rowDiv.className = "key-row";
+    row.forEach(letter => {
+      const keyDiv = document.createElement("div");
+      keyDiv.className = "key";
+      keyDiv.id = "key-" + letter;
+      keyDiv.textContent = letter;
+      rowDiv.appendChild(keyDiv);
+    });
+    keyboard.appendChild(rowDiv);
+  });
+
+  container.appendChild(keyboard);
+}
+
+/* ============================================================
+   つぎにおすキーをハイライトする
+   ============================================================ */
+function highlightNextKey() {
+  // ハイライトをぜんぶけす
+  document.querySelectorAll(".key").forEach(k => {
+    k.classList.remove("highlight");
+  });
+  if (gameState.mode === 3) return; // テストはハイライトしない
+
+  // つぎのもじをとりだす
+  const nextChar = gameState.currentTarget[gameState.currentIndex];
+  if (!nextChar) return;
+  const keyEl = document.getElementById("key-" + nextChar.toUpperCase());
+  if (keyEl) keyEl.classList.add("highlight");
+}
+
+/* ============================================================
+   表示する文字列をつくる（うちおわったところはみどりに）
+   ============================================================ */
+function updateDisplay() {
+  const display = document.getElementById("display");
+  const target = gameState.currentTarget;
+  const idx = gameState.currentIndex;
+
+  // モードによってクラスをかえる（モード1は ABC...XYZ ながいので ちいさめ）
+  display.className = (gameState.mode === 1) ? "mode1" : "";
+
+  let html = "";
+  for (let i = 0; i < target.length; i++) {
+    if (i < idx) {
+      // もううったもじ
+      html += `<span class="typed-letter">${target[i]}</span>`;
+    } else if (i === idx) {
+      // いまうつもじ
+      html += `<span class="current-letter">${target[i]}</span>`;
+    } else {
+      // これからうつもじ
+      html += `<span>${target[i]}</span>`;
+    }
+  }
+  display.innerHTML = html;
+}
+
+/* ============================================================
+   情報（スコアやのこり時間）をひょうじする
+   ============================================================ */
+function updateInfo() {
+  document.getElementById("score").textContent = gameState.score;
+  document.getElementById("miss").textContent = gameState.miss;
+  document.getElementById("time").textContent = gameState.timeLeft;
+
+  // すすみぐあい
+  if (gameState.mode === 1) {
+    document.getElementById("progress").textContent =
+      gameState.wordIndex + "/" + gameState.totalWords;
+  } else if (gameState.mode === 2) {
+    document.getElementById("progress").textContent =
+      (gameState.wordIndex + 1) + "/" + gameState.totalWords;
+  } else {
+    document.getElementById("progress").textContent =
+      gameState.wordIndex + "ご";
+  }
+}
+
+/* ============================================================
+   メッセージをひょうじする（OK / NG）
+   ============================================================ */
+function showMessage(text, isOk) {
+  const m = document.getElementById("message");
+  m.textContent = text;
+  m.className = isOk ? "ok-message" : "ng-message";
+  // 1.5びょうできえる
+  setTimeout(() => {
+    if (m.textContent === text) m.textContent = "";
+  }, 1500);
+}
+
+/* ============================================================
+   コンボ表示
+   ============================================================ */
+function showCombo() {
+  const c = document.getElementById("combo");
+  if (gameState.combo >= 3) {
+    c.textContent = "🔥 " + gameState.combo + " コンボ！";
+    c.classList.remove("show");
+    void c.offsetWidth; // アニメーションをやりなおす
+    c.classList.add("show");
+  }
+}
+
+/* ============================================================
+   モードのしょきせってい
+   ============================================================ */
+function startMode(modeNum) {
+  gameState.mode = modeNum;
+  gameState.score = 0;
+  gameState.combo = 0;
+  gameState.miss = 0;
+  gameState.wordIndex = 0;
+  gameState.currentIndex = 0;
+  gameState.timeLeft = 60;
+  gameState.active = true;
+
+  // 画面のきりかえ
+  document.getElementById("start-screen").classList.add("hidden");
+  document.getElementById("result-screen").classList.add("hidden");
+  document.getElementById("game-screen").classList.remove("hidden");
+  document.getElementById("message").textContent = "";
+
+  // え はいったんけす
+  showWordImage(null);
+
+  // モードごとにせってい
+  if (modeNum === 1) {
+    // モード1：A〜Z
+    gameState.currentTarget = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    gameState.totalWords = gameState.currentTarget.length;
+    document.getElementById("progress-box").classList.remove("hidden");
+    document.getElementById("time-box").classList.add("hidden");
+    document.getElementById("miss-box").classList.add("hidden");
+  } else if (modeNum === 2) {
+    // モード2：たんごをじゅんばんに
+    gameState.totalWords = easyWords.length;
+    gameState.currentTarget = easyWords[0].word.toUpperCase();
+    showWordImage(easyWords[0]); // え をひょうじ
+    document.getElementById("progress-box").classList.remove("hidden");
+    document.getElementById("time-box").classList.add("hidden");
+    document.getElementById("miss-box").classList.add("hidden");
+  } else if (modeNum === 3) {
+    // モード3：60びょうテスト
+    const first = randomTestWord();
+    gameState.currentTarget = first.word.toUpperCase();
+    showWordImage(first); // テストでも え（ポケモンがぞう）をひょうじ
+    document.getElementById("progress-box").classList.remove("hidden");
+    document.getElementById("time-box").classList.remove("hidden");
+    document.getElementById("miss-box").classList.remove("hidden");
+    // タイマースタート
+    if (gameState.timer) clearInterval(gameState.timer);
+    gameState.timer = setInterval(() => {
+      gameState.timeLeft--;
+      updateInfo();
+      if (gameState.timeLeft <= 0) {
+        endGame();
+      }
+    }, 1000);
+  }
+
+  buildKeyboard();
+  updateDisplay();
+  updateInfo();
+  highlightNextKey();
+}
+
+/* ============================================================
+   テストモードのランダム単語えらび
+   ============================================================ */
+function randomTestWord() {
+  const idx = Math.floor(Math.random() * testWords.length);
+  return testWords[idx];
+}
+
+/* ============================================================
+   たんごの え をひょうじする
+   - ポケモン（pokeId がある）なら PokeAPI の がぞう をひょうじ
+   - がぞう の よみこみに しっぱいしたら emoji に きりかえ
+   - それいがいの たんごは そのまま emoji をひょうじ
+   ============================================================ */
+function showWordImage(wordObj) {
+  const el = document.getElementById("word-image");
+  if (!el) return;
+
+  // からっぽにする
+  if (!wordObj) {
+    el.innerHTML = "";
+    return;
+  }
+
+  if (wordObj.pokeId) {
+    // PokeAPI のこうしきアート（GitHub CDN でホストされています）
+    const url = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/" + wordObj.pokeId + ".png";
+    const fallback = (wordObj.emoji || "").replace(/"/g, "&quot;");
+    // がぞう の よみこみに しっぱいしたら emoji にさしかえる
+    el.innerHTML = '<img src="' + url + '" alt="' + wordObj.word + '" onerror="this.parentElement.textContent=\'' + fallback + '\';" />';
+  } else if (wordObj.emoji) {
+    el.textContent = wordObj.emoji;
+  } else {
+    el.textContent = "";
+  }
+}
+
+/* ============================================================
+   アルファベットを よみあげる（モード1のとき）
+   ブラウザの SpeechSynthesis API をつかう
+   ============================================================ */
+function speakLetter(letter) {
+  // ブラウザがよみあげにたいおうしているかチェック
+  if (!("speechSynthesis" in window)) return;
+  try {
+    // いまよみあげちゅうのものを いったん とめる
+    window.speechSynthesis.cancel();
+    // 「キャピタルA」とよまれないように、こもじにしてからわたす
+    // （だいもじだと "capital A" としゃべるおんせいエンジンがあるため）
+    const u = new SpeechSynthesisUtterance(letter.toLowerCase());
+    u.lang = "en-US";   // えいごのはつおんで よむ
+    u.rate = 0.8;       // すこしゆっくり
+    u.pitch = 1.2;      // すこしたかいこえ（こどもむけ）
+    u.volume = 1.0;
+    window.speechSynthesis.speak(u);
+  } catch(e) {
+    // しっぱいしてもゲームはつづける
+  }
+}
+
+/* ============================================================
+   キーがおされたときのしょり
+   ============================================================ */
+function handleKey(e) {
+  if (!gameState.active) return;
+
+  const key = e.key.toUpperCase();
+  // アルファベットだけうけつける
+  if (!/^[A-Z]$/.test(key)) return;
+
+  const expected = gameState.currentTarget[gameState.currentIndex];
+
+  // キーの「おした」アニメーション
+  const keyEl = document.getElementById("key-" + key);
+
+  if (key === expected) {
+    // === せいかい ===
+    if (keyEl) {
+      keyEl.classList.add("pressed");
+      setTimeout(() => keyEl.classList.remove("pressed"), 200);
+    }
+    playSound("ok");
+    // モード1のときは、おしたアルファベットをよみあげる
+    if (gameState.mode === 1) {
+      speakLetter(key);
+    }
+    gameState.currentIndex++;
+    gameState.score += 10;
+    gameState.combo++;
+    // コンボボーナス（5れんぞくで+20）
+    if (gameState.combo > 0 && gameState.combo % 5 === 0) {
+      gameState.score += 20;
+      showMessage("⭐ コンボボーナス +20！", true);
+    }
+    showCombo();
+
+    // ぜんぶうちおわったか？
+    if (gameState.currentIndex >= gameState.currentTarget.length) {
+      onWordComplete();
+    } else {
+      updateDisplay();
+      highlightNextKey();
+    }
+    updateInfo();
+  } else {
+    // === まちがい ===
+    if (keyEl) {
+      keyEl.classList.add("wrong");
+      setTimeout(() => keyEl.classList.remove("wrong"), 400);
+    }
+    playSound("ng");
+    gameState.miss++;
+    gameState.combo = 0;
+    document.getElementById("combo").classList.remove("show");
+    showMessage("ちがうよ！もういちど！ 💦", false);
+    updateInfo();
+  }
+}
+
+/* ============================================================
+   1つの単語/れつをうちおわったときのしょり
+   ============================================================ */
+function onWordComplete() {
+  playSound("clear");
+
+  if (gameState.mode === 1) {
+    // モード1：1つのアルファベットがおわるごとに wordIndex++
+    // → でもモード1は1つの長い文字列なので、ぜんぶおわり
+    gameState.wordIndex = gameState.totalWords;
+    showResult("クリア！すごい！", "ぜんぶのキーをおぼえたね！🎉");
+  } else if (gameState.mode === 2) {
+    // うちおわったたんごをよみあげる（れい：CAT → 「キャット」）
+    speakLetter(gameState.currentTarget);
+
+    gameState.wordIndex++;
+    if (gameState.wordIndex >= gameState.totalWords) {
+      // ぜんぶおわった
+      showResult("ぜんぶ クリア！", `スコア：${gameState.score}てん 🎊`);
+    } else {
+      // つぎの単語へ（よみあげのじゃまをしないよう、すこしまってからきりかえる）
+      setTimeout(() => {
+        const next = easyWords[gameState.wordIndex];
+        gameState.currentTarget = next.word.toUpperCase();
+        gameState.currentIndex = 0;
+        showWordImage(next); // つぎのたんごの え にきりかえ
+        showMessage("せいかい！つぎは…", true);
+        updateDisplay();
+        highlightNextKey();
+      }, 700);
+    }
+  } else if (gameState.mode === 3) {
+    gameState.wordIndex++;
+    const next = randomTestWord();
+    gameState.currentTarget = next.word.toUpperCase();
+    showWordImage(next); // つぎの え（ポケモンがぞう）にきりかえ
+    gameState.currentIndex = 0;
+    updateDisplay();
+  }
+
+  updateInfo();
+}
+
+/* ============================================================
+   ゲームのおわり（モード3用）
+   ============================================================ */
+function endGame() {
+  gameState.active = false;
+  if (gameState.timer) {
+    clearInterval(gameState.timer);
+    gameState.timer = null;
+  }
+  // けっかメッセージ
+  let msg = "";
+  if (gameState.score >= 300) msg = "すごい！タイピングマスター！🏆";
+  else if (gameState.score >= 150) msg = "とっても じょうず！👏";
+  else if (gameState.score >= 50) msg = "なかなか やるね！😊";
+  else msg = "つぎは もっと いけるよ！💪";
+
+  showResult("じかん おわり！",
+    `スコア：${gameState.score}てん<br>うちおわった：${gameState.wordIndex}ご<br>ミス：${gameState.miss}<br><br>${msg}`);
+}
+
+/* ============================================================
+   けっか画面のひょうじ
+   ============================================================ */
+function showResult(title, detail) {
+  gameState.active = false;
+  document.getElementById("game-screen").classList.add("hidden");
+  document.getElementById("result-screen").classList.remove("hidden");
+  document.getElementById("result-title").textContent = title;
+  document.getElementById("result-detail").innerHTML = detail;
+}
+
+/* ============================================================
+   もういちどあそぶ
+   ============================================================ */
+function restartGame() {
+  startMode(gameState.mode);
+}
+
+/* ============================================================
+   トップ画面にもどる
+   ============================================================ */
+function goToStart() {
+  gameState.active = false;
+  if (gameState.timer) {
+    clearInterval(gameState.timer);
+    gameState.timer = null;
+  }
+  document.getElementById("game-screen").classList.add("hidden");
+  document.getElementById("result-screen").classList.add("hidden");
+  document.getElementById("start-screen").classList.remove("hidden");
+  document.getElementById("combo").classList.remove("show");
+}
+
+/* ============================================================
+   キーボードのイベントをきく
+   ============================================================ */
+document.addEventListener("keydown", handleKey);
+
+</script>
+</body>
+</html>
